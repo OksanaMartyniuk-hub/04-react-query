@@ -42,8 +42,8 @@ const App = () => {
     setPage(1);
   };
 
-  const totalPages = data?.total_pages || 0;
-  const movies = data?.results || [];
+  const totalPages = (data as TMDBResponse)?.total_pages || 0;
+  const movies = (data as TMDBResponse)?.results || [];
 
   return (
     <div>
