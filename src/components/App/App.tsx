@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 
 import SearchBar from "../SearchBar/SearchBar";
@@ -9,7 +9,7 @@ import ErrorMessage from "../ErrorMessage/ErrorMessage";
 import MovieModal from "../MovieModal/MovieModal";
 
 import { fetchMovies } from "../../services/movieService";
-import type { Movie } from "../../types/movie";
+import type { Movie, TMDBResponse } from "../../types/movie";
 
 import ReactPaginateModule from "react-paginate";
 import type { ReactPaginateProps } from "react-paginate";
@@ -29,12 +29,13 @@ const App = () => {
   const [page, setPage] = useState<number>(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  // Чітко вказуємо типи <TMDBResponse, Error> для хука useQuery
+  const { data, isLoading, isError } = useQuery<TMDBResponse, Error>({
     queryKey: ["movies", searchQuery, page],
     queryFn: () => fetchMovies(searchQuery, page),
     enabled: searchQuery.trim() !== "",
-    keepPreviousData: true,
-  } as any);
+    placeholderData: keepPreviousData, // Новий стандарт замість keepPreviousData: true
+  });
 
   const handleSearchSubmit = (query: string) => {
     setSearchQuery(query);
