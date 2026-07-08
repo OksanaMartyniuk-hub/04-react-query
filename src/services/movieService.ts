@@ -1,7 +1,14 @@
 import axios from "axios";
-import type { TMDBResponse } from "../types/movie";
+import type { Movie } from "../types/movie";
 
-// Додаємо параметр page (за замовчуванням 1) та змінюємо тип повернення на TMDBResponse
+// Оголошуємо інтерфейс відповіді прямо тут, як вимагає ментор
+export interface TMDBResponse {
+  page: number;
+  results: Movie[];
+  total_pages: number;
+  total_results: number;
+}
+
 export const fetchMovies = async (
   query: string,
   page: number = 1,
@@ -17,7 +24,7 @@ export const fetchMovies = async (
     {
       params: {
         query: query,
-        page: page, // Обов'язково передаємо поточну сторінку на бекенд
+        page: page,
         include_adult: false,
         language: "uk-UA",
       },
@@ -27,5 +34,5 @@ export const fetchMovies = async (
     },
   );
 
-  return response.data; // Тепер повертаємо весь об'єкт відповіді!
+  return response.data;
 };

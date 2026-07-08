@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "react-hot-toast";
 
 import SearchBar from "../SearchBar/SearchBar";
 import MovieGrid from "../MovieGrid/MovieGrid";
@@ -8,8 +8,10 @@ import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
 import MovieModal from "../MovieModal/MovieModal";
 
+// Імпортуємо функцію та інтерфейс відповіді з сервісу
 import { fetchMovies } from "../../services/movieService";
-import type { Movie, TMDBResponse } from "../../types/movie";
+import type { TMDBResponse } from "../../services/movieService";
+import type { Movie } from "../../types/movie";
 
 import ReactPaginateModule from "react-paginate";
 import type { ReactPaginateProps } from "react-paginate";
@@ -29,21 +31,30 @@ const App = () => {
   const [page, setPage] = useState<number>(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  // Чітко вказуємо типи <TMDBResponse, Error> для хука useQuery
-  const { data, isLoading, isError } = useQuery<TMDBResponse, Error>({
-    queryKey: ["movies", searchQuery, page],
-    queryFn: () => fetchMovies(searchQuery, page),
-    enabled: searchQuery.trim() !== "",
-    placeholderData: keepPreviousData, // Новий стандарт замість keepPreviousData: true
-  });
+  // Додаємо деструктуризацію поля isSuccess з useQuery
+  const { data, isLoading, isError, isSuccess } = useQuery<TMDBResponse, Error>(
+    {
+      queryKey: ["movies", searchQuery, page],
+      queryFn: () => fetchMovies(searchQuery, page),
+      enabled: searchQuery.trim() !== "",
+      placeholderData: keepPreviousData,
+    },
+  );
+
+  const totalPages = data?.total_pages || 0;
+  const movies = data?.results || [];
+
+  // Ефект для виведення toast, якщо запит успішний, але результатів 0
+  useEffect(() => {
+    if (isSuccess && movies.length === 0 && searchQuery.trim() !== "") {
+      toast.error("No movies found for your request.");
+    }
+  }, [isSuccess, movies.length, searchQuery]);
 
   const handleSearchSubmit = (query: string) => {
     setSearchQuery(query);
     setPage(1);
   };
-
-  const totalPages = (data as TMDBResponse)?.total_pages || 0;
-  const movies = (data as TMDBResponse)?.results || [];
 
   return (
     <div>
@@ -61,7 +72,6 @@ const App = () => {
         <MovieGrid movies={movies} onSelect={setSelectedMovie} />
       )}
 
-      {/* Пагінація відображається тільки тоді, коли сторінок більше ніж 1 */}
       {!isLoading && !isError && totalPages > 1 && (
         <ReactPaginate
           pageCount={totalPages}
